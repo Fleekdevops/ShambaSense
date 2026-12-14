@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#086A3B"><link rel="manifest" href="manifest.json"><title>ShambaSense</title><style>
+:root{--g:#07864B;--dg:#086A3B;--soft:#E9F8EC;--blue:#EAF3FF;--navy:#15233F;--grey:#64748B;--bg:#f5f7f8;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--navy)}
+aside{position:fixed;inset:0 auto 0 0;width:210px;background:#10261f;padding:16px 10px}aside b{color:#fff;font-size:20px;display:block;margin:0 8px 20px}
+aside button{display:block;width:100%;background:none;border:0;color:#dde;text-align:left;padding:12px;border-radius:8px;font:inherit;cursor:pointer}aside button.on{background:var(--g);color:#fff}
+main{margin-left:210px;padding:18px;max-width:1100px}[hidden]{display:none!important}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px #0001;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:14px}.grid>.card{margin:0}
+.hero{border-radius:16px;background:linear-gradient(90deg,#06452af2 35%,#06452a22),url(farmer.jpg) right top/auto 100% no-repeat,#086A3B;color:#fff;padding:28px 22px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.15;max-width:14em;margin:0 0 8px}.hero p{max-width:24em}
+select,input,.go,.alt{font:inherit;min-height:48px;border-radius:10px;border:1px solid #cbd5e1;padding:8px 12px;background:#fff;color:var(--navy);width:100%}
+.go{background:var(--g);color:#fff;border:0;font-weight:700;cursor:pointer}.alt{color:var(--g);border-color:var(--g);width:auto;cursor:pointer;margin:4px 6px 4px 0}
+label{font-weight:600}.big{font-size:24px;font-weight:700}small{color:var(--grey)}.soft{background:var(--soft)}.blue{background:var(--blue)}
+.head{background:var(--dg);color:#fff;margin:-16px -16px 14px;padding:16px;border-radius:16px 16px 0 0;font-size:22px;font-weight:700}
+.ban{height:130px;border-radius:16px;background:url(land.jpg) center/cover;margin-bottom:14px}
+.week{display:flex;gap:8px;overflow-x:auto;text-align:center}.week div{flex:1;min-width:62px;border:1px solid #e2e8f0;border-radius:10px;padding:8px}
+.pic{float:left;width:150px;border-radius:12px;margin:0 14px 10px 0}
+@media(max-width:700px){aside{inset:auto 0 0 0;width:auto;display:flex;padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:2}aside b,aside .wide{display:none}aside button{text-align:center;font-size:12px;padding:10px 2px}main{margin:0;padding:12px 12px 80px}.pic{width:96px}.hero{background-size:auto,auto 70%,auto}}
+@media print{aside,button,.ban{display:none!important}main{margin:0}}
+</style></head><body>
+<aside><b>🌿 ShambaSense</b><button data-v="home">🏠 Home</button><button data-v="dash">📊 Dashboard</button><button data-v="adv">🌦 Advisory</button><button data-v="hist">🕘 History</button><button data-v="wx">🌧 Weather</button><button data-v="farm">👤 My Farm</button></aside>
+<main>
+<section id="home"><div class="card hero"><h1>ShambaSense: Turning Climate Data Into Better Farming Decisions.</h1><p>Get localized weather forecasts and practical agricultural advice.</p><button class="alt" id="start" style="background:#E9F8EC">Get Started →</button></div>
+<div class="card"><h3>🌿 Your Farming Profile</h3><div class="grid"><label>📍 Location<input id="loc" placeholder="e.g. Machakos"><button class="alt" id="gps">Use my location</button></label><label>🌱 Crop<select id="crop"></select></label><label>🚜 Farming stage<select id="stage"></select></label></div><button class="go" id="get">⛅ Get Climate Advisory</button><p id="msg" role="status"></p></div>
+<div class="grid soft card"><b>⛅ Localized Weather Forecasts</b><b>🌿 Crop-Specific Advisories</b><b>🛡 Climate Resilience</b></div></section>
+<section id="dash" hidden></section><section id="adv" hidden></section>
+<section id="hist" hidden><div class="card"><h2>🕘 Advisory History</h2><div class="grid"><input id="q" placeholder="Search history"><select id="fc"></select></div><div id="rows"></div></div></section>
+<section id="wx" hidden></section>
+<section id="farm" hidden><div class="card"><h2>👤 My Farm</h2><p>Set your location, crop and stage on Home, then save them here. They stay on this device only.</p><button class="go" id="keep">Save current selection as my farm</button><p id="kept" role="status"></p><button class="alt" id="wipe">Delete my data from this device</button></div></section>
+<p><small><a href="privacy.html">Privacy</a> · Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0)</small></p></main><script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// crop: [heat watch °C, wet-weather concern]. Starting values, to be checked by an agronomist.
+const CROPS={Maize:[32,'waterlogging and stalk or ear rot'],Beans:[30,'root rot and fungal leaf disease'],'Irish potatoes':[27,'late blight'],'Sweet potatoes':[33,'tuber rot'],Rice:[35,'flood damage and blast disease'],Wheat:[30,'rust and grain sprouting'],Sorghum:[36,'grain mould'],Millet:[36,'grain mould'],Tomatoes:[30,'blight and fruit cracking'],Onions:[30,'bulb rot'],Cabbages:[27,'black rot'],Kale:[28,'leaf disease'],Spinach:[27,'leaf spot'],Avocado:[32,'root rot'],Mangoes:[36,'anthracnose'],Bananas:[34,'fungal leaf spot and wind toppling'],Coffee:[30,'coffee berry disease'],Tea:[30,'blister blight'],Groundnuts:[33,'pod rot'],Peas:[27,'powdery mildew and root rot']};
+const STAGES=['Land preparation','Planting','Germination','Seedling establishment','Vegetative growth','Flowering','Pollination','Fruit or grain formation','Maturity','Harvesting','Post-harvest'];
+const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
+$('crop').innerHTML=opts(Object.keys(CROPS));$('stage').innerHTML=opts(STAGES);$('fc').innerHTML='<option value="">All crops</option>'+opts(Object.keys(CROPS));
+function advise(crop,stage,d){
+ const rain=d.precipitation_sum.reduce((a,b)=>a+b,0), heavy=Math.max(...d.precipitation_sum)>=30, hot=Math.max(...d.temperature_2m_max)>=CROPS[crop][0], wind=Math.max(...d.wind_speed_10m_max)>=40;
+ const i=STAGES.indexOf(stage), wet=rain>=25, dry=rain<10;
+ let act,avoid;
+ if(i<=1){act=wet?'Prepare land and inputs. Plant once the soil is moist well below the surface.':dry?'Prepare land, but wait for better rain or plan irrigation before planting.':'Prepare land and check soil moisture before planting.';avoid=heavy?'Do not work waterlogged soil or plant just before the heaviest rain.':'Do not plant on the strength of a forecast alone.'}
+ else if(i<=3){act=dry?'Water young plants if you can and mulch to hold moisture.':'Check emergence, fill gaps and keep drainage channels open.';avoid='Do not let seedlings sit in standing water or dry out.'}
+ else if(i<=7){act=dry?'Give water priority to this crop, as stress now can cut yield.':'Scout twice a week for pests and disease, and weed early.';avoid=wet?'Do not spray or top-dress just before rain.':'Do not apply fertiliser to very dry soil.'}
+ else if(i<=9){act=wet?'Harvest ready produce in a dry spell and keep it under cover.':'Use the drier days to harvest and dry produce.';avoid='Do not leave mature produce in the field through heavy rain.'}
+ else{act='Dry, sort and store produce in a clean, raised, ventilated place.';avoid=wet?'Do not store damp produce.':'Do not store produce before it is fully dry.'}
+ const risks=[];
+ if(wet)risks.push('Wet conditions raise the risk of '+CROPS[crop][1]+'.');
+ if(heavy)risks.push('Heavy rain warning: at least one day with 30 mm or more.');
+ if(dry)risks.push('Little rain is forecast, so watch soil moisture.');
+ if(hot)risks.push(`Heat watch: temperatures reach ${CROPS[crop][0]}°C or more.`);
+ if(wind)risks.push('Strong winds forecast. Support tall or staked plants.');
+ return{rain:Math.round(rain),title:heavy?'Heavy rain expected':wet?'Rain expected':dry?'Mostly dry week':'Some rain expected',act,avoid,risks:risks.join(' ')||'No major weather risk flagged.'}
+}
+
+
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let gps=null,cur=read('last',null);
+const icon=p=>p>=60?'🌧':p>=30?'⛅':'☀️';
+const text=h=>`🌱 ShambaSense Advisory (${h.date})\n📍 Location: ${h.place}\n🌽 Crop: ${h.crop}\n🌿 Stage: ${h.stage}\n🌧 ${h.title}: about ${h.rain} mm in 7 days\nDo: ${h.act}\nAvoid: ${h.avoid}\n${h.risks}\nCheck the next forecast update.`;
+function show(v){for(const s of['home','dash','adv','hist','wx','farm'])$(s).hidden=s!==v;document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='hist')history_();if(v==='dash'||v==='adv')render(v);if(v==='wx')weather();scrollTo(0,0)}
+function weather(){const h=cur;if(!h?.hours){$('wx').innerHTML='<div class="card">Get an advisory on Home to load the forecast.</div>';return}
+const max=Math.max(1,...h.days.map(d=>d[3]));
+$('wx').innerHTML=`<div class="card"><h2>${esc(h.place)}: next 24 hours</h2><div class="week">${h.hours.map(x=>`<div><b>${x[0]}</b><br>${icon(x[2])}<br>${x[1]}°C<br><small>${x[2]}%</small></div>`).join('')}</div></div><div class="card"><h3>Expected rain, 7 days (mm)</h3>${h.days.map(d=>`<div style="display:flex;gap:8px;align-items:center"><b style="width:40px">${d[0]}</b><div style="height:14px;border-radius:7px;background:#2489E8;width:${d[3]/max*70}%"></div>${d[3]}</div>`).join('')}</div><small>Forecast fetched ${h.date}.</small>`}
+function render(v){
+ if(!cur){$(v).innerHTML='<div class="card">No forecast yet. Choose your location, crop and stage on Home.</div>';return}
+ const h=cur,note=`<small>Forecast fetched ${h.date} from Open-Meteo. It may have changed since. General guidance, not an official weather or extension service.</small>`;
+ if(v==='dash'){const t=(a,b)=>`<div class="card"><small>${a}</small><div class="big">${b}</div></div>`;
+ $(v).innerHTML=`<div class="ban"></div><h2>Welcome, Farmer!</h2><p>Your climate and farming advisory for ${esc(h.place)}.</p><div class="card blue"><b>⚠️ Alerts</b><br>${h.risks}</div><div class="grid">${t('🌧 Highest daily rain chance',h.prob+'%')}${t('🌡 7-day temp range',h.temp)}${t('💧 Humidity',h.hum+'%')}${t('💨 Wind',h.wind+' km/h')}</div><div class="card"><h3>7-Day Forecast</h3><div class="week">${h.days.map(d=>`<div><b>${d[0]}</b><br>${icon(d[1])}<br>${d[2]}°C<br><small>${d[1]}%</small></div>`).join('')}</div></div><div class="card soft"><h3>🌿 Your Advisory</h3><p>${h.act}</p><button class="go" onclick="show('adv')">View Details →</button></div>${note}`}
+ else{$(v).innerHTML=`<div class="card"><div class="head">⛅ Climate Advisory<br><small style="color:#dfe">📍 ${esc(h.place)} · ${h.crop} · ${h.stage}</small></div>${h.crop==='Maize'?'<img class="pic" src="maize.jpg" alt="Young maize">':''}<div class="card blue"><div class="big">🌧 ${h.title}</div>About ${h.rain} mm over 7 days. Highest daily chance ${h.prob}%.</div><h3>Our Recommendation</h3><div class="card soft">✅ ${h.act}<br>🚫 ${h.avoid}<br>⚠️ ${h.risks}</div>${note}<br><button class="alt" id="wa">Share via WhatsApp</button><button class="alt" onclick="print()">Download / Print</button><button class="alt" id="save">Save Advisory</button></div>`;
+ $('wa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(text(h)));
+ $('save').onclick=()=>$('save').textContent=write('shamba',[h,...read('shamba',[])])?'Saved':'Could not save'}
+}
+function history_(){const q=$('q').value.toLowerCase(),f=$('fc').value,l=read('shamba',[]).filter(h=>(!f||h.crop===f)&&text(h).toLowerCase().includes(q));
+$('rows').innerHTML=l.map(h=>`<details class="card"><summary><b>${esc(h.date)}</b><br>${esc(h.place)} · ${esc(h.crop)} · ${esc(h.stage)}<br>${esc(h.title)}</summary><p style="white-space:pre-line">${esc(text(h))}</p></details>`).join('')||'<p>No saved advisories match.</p>'}
+$('q').oninput=$('fc').onchange=history_;
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('start').onclick=()=>$('loc').focus();$('loc').oninput=()=>gps=null;
+$('gps').onclick=e=>{e.preventDefault();navigator.geolocation?.getCurrentPosition(p=>{gps=[p.coords.latitude,p.coords.longitude];$('loc').value='My farm';$('msg').textContent='Location captured.'},()=>$('msg').textContent='Location unavailable. Type a town instead.')};
+$('get').onclick=async()=>{const name=$('loc').value.trim(),crop=$('crop').value,stage=$('stage').value;if(!name){$('msg').textContent='Enter a town or use your location.';return}
+$('msg').textContent='Fetching forecast…';$('get').disabled=true;
+try{let lat,lon,place=name;if(gps)[lat,lon]=gps;else{const r=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&countryCode=KE&name='+encodeURIComponent(name))).json();if(!r.results){$('msg').textContent='Place not found. Try a nearby town.';return}const p=r.results[0];lat=p.latitude;lon=p.longitude;place=p.name+', Kenya'}
+const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=Africa%2FNairobi&current=relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,precipitation_probability&forecast_hours=24&daily=precipitation_probability_max,precipitation_sum,temperature_2m_max,temperature_2m_min,wind_speed_10m_max`);if(!res.ok)throw 0;
+const w=await res.json(),d=w.daily;cur={date:new Date().toLocaleString('en-KE'),place,crop,stage,...advise(crop,stage,d),prob:Math.max(...d.precipitation_probability_max),temp:Math.round(Math.min(...d.temperature_2m_min))+'–'+Math.round(Math.max(...d.temperature_2m_max))+'°C',hum:w.current.relative_humidity_2m,wind:w.current.wind_speed_10m,days:d.time.map((t,i)=>[new Date(t).toLocaleDateString('en-KE',{weekday:'short'}),d.precipitation_probability_max[i],Math.round(d.temperature_2m_max[i]),d.precipitation_sum[i]]),hours:w.hourly.time.map((t,i)=>[t.slice(11,16),Math.round(w.hourly.temperature_2m[i]),w.hourly.precipitation_probability[i]])};
+write('last',cur);$('msg').textContent='';show('adv')}catch(e){$('msg').textContent='Could not get the forecast. Check your connection and try again.'}finally{$('get').disabled=false}};
+$('keep').onclick=()=>$('kept').textContent=write('farm',{l:$('loc').value,c:$('crop').value,s:$('stage').value,g:gps})?'Saved.':'Could not save.';
+$('wipe').onclick=()=>{try{['farm','last','shamba'].forEach(k=>localStorage.removeItem(k))}catch(e){}cur=null;$('kept').textContent='Deleted.'};
+const f=read('farm',null);if(f){$('loc').value=f.l;$('crop').value=f.c;$('stage').value=f.s;gps=f.g}
+show('home');navigator.serviceWorker?.register('sw.js');
+</script></body></html>
